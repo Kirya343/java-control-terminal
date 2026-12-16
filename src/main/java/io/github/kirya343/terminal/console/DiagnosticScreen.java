@@ -20,6 +20,10 @@ public class DiagnosticScreen {
     private final DiagnosticScreenRenderer renderer;
     private final DiagnosticContentLayout contentLayout;
 
+    private static final int HEADER_HEIGHT = 3;
+    private static final int INPUT_HEIGHT = 3;
+    private static final int RESERVED_HEIGHT = HEADER_HEIGHT + INPUT_HEIGHT;
+
     private final Deque<String> content = new ArrayDeque<>();
 
     private int scrollOffset = 0;
@@ -32,7 +36,7 @@ public class DiagnosticScreen {
     private String status = "OFFLINE";
 
     private int contentHeight() {
-        return Math.max(1, terminal.getSize().getRows() - 7);
+        return Math.max(1, terminal.getSize().getRows() - RESERVED_HEIGHT);
     }
 
     private int terminalWidth() {
@@ -58,7 +62,8 @@ public class DiagnosticScreen {
             status,
             input,
             visibleContent,
-            height
+            height,
+            cursorPosition
         );
 
         renderer.render(frame);
@@ -138,19 +143,14 @@ public class DiagnosticScreen {
     }
 
     public synchronized void setInput(String input) {
+        String newInput = input == null ? "" : input;
 
-        // reset input and positions
-        if (input == null) {
-            this.input = "";
-            this.cursorPosition = 0;
-        } else {
-            if (cursorPosition == this.input.length()) {
-                cursorPosition = input.length();
-            }
-
-            this.input = input;
+        if (cursorPosition == this.input.length()) {
+            cursorPosition = newInput.length();
         }
-        this.input = input == null ? "" : input;
+
+        this.input = newInput;
+        cursorPosition = Math.min(cursorPosition, newInput.length());
 
         render();
     }

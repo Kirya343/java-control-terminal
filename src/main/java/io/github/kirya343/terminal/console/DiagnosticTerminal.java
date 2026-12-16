@@ -1,236 +1,199 @@
 package io.github.kirya343.terminal.console;
 
-import org.jline.reader.LineReader;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.jline.keymap.BindingReader;
+import org.jline.keymap.KeyMap;
+import org.jline.reader.impl.BufferImpl;
+import org.jline.reader.Buffer;
 import org.jline.terminal.Attributes;
 import org.jline.terminal.Terminal;
 import org.jline.utils.InfoCmp;
 
 import io.github.kirya343.terminal.command.execution.CommandExecutor;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
+import static org.jline.keymap.KeyMap.ctrl;
+import static org.jline.keymap.KeyMap.key;
 
-@RequiredArgsConstructor 
 public class DiagnosticTerminal {
 
+    private static final String INSERT = "INSERT";
+    private static final String ENTER = "ENTER";
+    private static final String BACKSPACE = "BACKSPACE";
+    private static final String DELETE = "DELETE";
+    private static final String LEFT = "LEFT";
+    private static final String RIGHT = "RIGHT";
+    private static final String UP = "UP";
+    private static final String DOWN = "DOWN";
+    private static final String HOME = "HOME";
+    private static final String END = "END";
+    private static final String EXIT = "EXIT";
+    private static final String PAGE_UP = "PAGE_UP";
+    private static final String PAGE_DOWN = "PAGE_DOWN";
+
     private final Terminal terminal;
+    private final BindingReader bindingReader;
+    private final Buffer inputBuffer;
+    private final KeyMap<String> keyMap;
 
     @Getter
     private final DiagnosticScreen screen;
 
-    private final LineReader lineReader;
-
     @Getter
     private final CommandExecutor commandExecutor;
 
-    private final List<String> commandHistory = new ArrayList<>();
+    private boolean running;
 
+    private final List<String> commandHistory = new ArrayList<>();
     private int historyIndex = 0;
-    private String savedInput = "";
+
+    public DiagnosticTerminal(
+        Terminal terminal,
+        DiagnosticScreen screen,
+        CommandExecutor commandExecutor
+    ) {
+        this.terminal = terminal;
+        this.screen = screen;
+        this.commandExecutor = commandExecutor;
+
+        this.bindingReader = new BindingReader(terminal.reader());
+        this.inputBuffer = new BufferImpl();
+        this.keyMap = createKeyMap();
+
+        System.out.println("TERM: " + System.getenv("TERM"));
+        System.out.println("PageUp: " + terminal.getStringCapability(InfoCmp.Capability.key_ppage));
+        System.out.println("PageDown: " + terminal.getStringCapability(InfoCmp.Capability.key_npage));
+    }
 
     public void start() throws IOException {
-        StringBuilder input = new StringBuilder();
         Attributes originalAttributes = terminal.enterRawMode();
 
         try {
             terminal.puts(InfoCmp.Capability.enter_ca_mode);
-            terminal.writer().print("\033[?25h");
+            terminal.puts(InfoCmp.Capability.keypad_xmit);
 
-            terminal.flush();
+            running = true;
 
-            screen.render();
+            screen.setInput("");
 
-            while (true) {
-                int key = terminal.reader().read(100);
+            while (running) {
+                String binding = bindingReader.readBinding(keyMap);
 
-                // EOF или Ctrl+C.
-                if (key == -1 || key == 3) {
+                if (binding == null) {
                     break;
                 }
 
-                // Тайм-аут чтения.
-                if (key == -2) {
-                    continue;
-                }
-
-                // ANSI escape-последовательности.
-                if (key == 27) {
-                    handleEscapeSequence(input);
-                    continue;
-                }
-
-                // Enter.
-                if (key == '\r' || key == '\n') {
-                    String command = input.toString().trim();
-                    input.setLength(0);
-
-                    if (command.equalsIgnoreCase("exit")) {
-                        break;
-                    }
-
-                    if (!command.isEmpty()) {
-                        // Не сохраняем подряд одинаковые команды.
-                        if (commandHistory.isEmpty()
-                            || !commandHistory.get(
-                                commandHistory.size() - 1
-                            ).equals(command)) {
-                            commandHistory.add(command);
-                        }
-
-                        historyIndex = commandHistory.size();
-                        savedInput = "";
-
-                        screen.clearContent();
-
-                        commandExecutor.execute(command);
-                    }
-
-                    screen.setInput("");
-                    continue;
-                }
-
-                int cursorPosition = screen.getCursorPosition();
-
-                // Backspace.
-                
-                if (key == 127 || key == 8) {
-                    // Backspace: удалить символ слева от курсора.
-                    if (cursorPosition > 0) {
-                        input.deleteCharAt(cursorPosition - 1);
-                        screen.moveCursor(-1);
-                    }
-                } else if (key >= 32 && key <= 126) {
-                    // Вставить символ в позицию курсора.
-                    input.insert(cursorPosition, (char) key);
-                    screen.moveCursor(1);
-                }
-
-                screen.setInput(input.toString());
+                handleBinding(binding);
             }
         } finally {
+            running = false;
+
             terminal.puts(InfoCmp.Capability.exit_ca_mode);
-            terminal.flush();
+            terminal.puts(InfoCmp.Capability.keypad_local);
+
             terminal.setAttributes(originalAttributes);
             terminal.flush();
         }
     }
 
-    /**
-     * Читает ANSI escape-последовательность и передаёт её
-     * обработчику клавиш.
-     */
-    private void handleEscapeSequence(StringBuilder input)
-        throws IOException {
+    private KeyMap<String> createKeyMap() {
+        KeyMap<String> map = new KeyMap<>();
 
-        int next = terminal.reader().read(100);
+        map.bind(INSERT, KeyMap.range(" -~"));
+        map.setUnicode(INSERT);
+        map.setNomatch(null);
 
-        // Одиночный Escape или неполная последовательность.
-        if (next < 0 || next != '[') {
+        map.bind(ENTER, ctrl('M'), ctrl('J'));
+        map.bind(EXIT, ctrl('C'), ctrl('D'));
+
+        map.bind(BACKSPACE, ctrl('H'), KeyMap.del());
+        map.bind(DELETE, key(terminal, InfoCmp.Capability.key_dc));
+
+        map.bind(LEFT, key(terminal, InfoCmp.Capability.key_left));
+        map.bind(RIGHT, key(terminal, InfoCmp.Capability.key_right));
+        map.bind(UP, key(terminal, InfoCmp.Capability.key_up));
+        map.bind(DOWN, key(terminal, InfoCmp.Capability.key_down));
+
+        map.bind(PAGE_UP, key(terminal, InfoCmp.Capability.key_ppage));
+        map.bind(PAGE_DOWN, key(terminal, InfoCmp.Capability.key_npage));
+
+        map.bind(HOME, ctrl('A'), key(terminal, InfoCmp.Capability.key_home));
+        map.bind(END, ctrl('E'), key(terminal, InfoCmp.Capability.key_end));
+
+        return map;
+    }
+
+    private void handleBinding(String binding) {
+        switch (binding) {
+            case INSERT -> insertCharacter();
+            case ENTER -> submitCommand();
+            case BACKSPACE -> inputBuffer.backspace();
+            case DELETE -> inputBuffer.delete();
+            case LEFT -> inputBuffer.move(-1);
+            case RIGHT -> inputBuffer.move(1);
+            case UP -> previousCommand();
+            case DOWN -> nextCommand();
+            case PAGE_UP -> screen.scrollUp(3);
+            case PAGE_DOWN -> screen.scrollDown(3);
+            case HOME -> inputBuffer.cursor(0);
+            case END -> inputBuffer.cursor(inputBuffer.length());
+            case EXIT -> running = false;
+        }
+
+        updateInput();
+    }
+
+    private void insertCharacter() {
+        String sequence = bindingReader.getLastBinding();
+
+        if (sequence == null) {
             return;
         }
 
-        StringBuilder sequence = new StringBuilder("\033[");
-
-        while (true) {
-            int key = terminal.reader().read(100);
-
-            if (key < 0) {
-                return;
-            }
-
-            sequence.append((char) key);
-
-            // Конечный символ ANSI-последовательности.
-            if (key >= 0x40 && key <= 0x7E) {
-                break;
-            }
-        }
-
-        handleKeySequence(sequence.toString(), input);
+        sequence.codePoints().forEach(inputBuffer::write);
     }
 
-    /**
-     * Обрабатывает историю команд и прокрутку содержимого.
-     */
-    private void handleKeySequence(
-        String sequence,
-        StringBuilder input
-    ) {
-        switch (sequence) {
-            // Стрелка вверх: предыдущая команда.
-            case "\033[A" -> {
-                if (commandHistory.isEmpty()) {
-                    return;
-                }
+    private void submitCommand() {
+        String command = inputBuffer.toString().trim();
 
-                // Сохраняем ввод, существовавший до просмотра истории.
-                if (historyIndex == commandHistory.size()) {
-                    savedInput = input.toString();
-                }
+        inputBuffer.clear();
 
-                if (historyIndex > 0) {
-                    historyIndex--;
+        if (command.equalsIgnoreCase("exit")) {
+            running = false;
+            return;
+        }
 
-                    replaceInput(
-                        input,
-                        commandHistory.get(historyIndex)
-                    );
-                }
-            }
+        if (!command.isEmpty()) {
+            commandHistory.add(command);
+            historyIndex = commandHistory.size();
 
-            // Стрелка вниз: следующая команда.
-            case "\033[B" -> {
-                if (historyIndex < commandHistory.size() - 1) {
-                    historyIndex++;
-
-                    replaceInput(
-                        input,
-                        commandHistory.get(historyIndex)
-                    );
-                } else if (historyIndex < commandHistory.size()) {
-                    // Выходим из истории и восстанавливаем ввод.
-                    historyIndex = commandHistory.size();
-
-                    replaceInput(input, savedInput);
-                }
-            }
-
-            case "\033[D" -> {
-                screen.moveCursor(-1);
-            }
-
-            // Стрелка вправо.
-            case "\033[C" -> {
-                screen.moveCursor(1);
-            }
-
-            // Page Up: прокрутка вверх на несколько строчек.
-            case "\033[5~" ->
-                screen.scrollUp(3);
-
-            // Page Down: прокрутка вниз на несколько строчек.
-            case "\033[6~" ->
-                screen.scrollDown(3);
-
-            default -> {
-                // Неизвестные последовательности игнорируются.
-            }
+            commandExecutor.execute(command);
         }
     }
 
-    /**
-     * Заменяет одновременно буфер ввода и отображаемый текст.
-     */
-    private void replaceInput(
-        StringBuilder input,
-        String value
-    ) {
-        input.setLength(0);
-        input.append(value);
+    private void updateInput() {
+        screen.setInput(inputBuffer.toString());
+    }
 
-        screen.setInput(value);
+    private void previousCommand() {
+        if (historyIndex > 0) {
+            historyIndex--;
+            inputBuffer.clear();
+            inputBuffer.write(commandHistory.get(historyIndex));
+        }
+    }
+
+    private void nextCommand() {
+        if (historyIndex < commandHistory.size() - 1) {
+            historyIndex++;
+            inputBuffer.clear();
+            inputBuffer.write(commandHistory.get(historyIndex));
+        } else {
+            historyIndex = commandHistory.size();
+            inputBuffer.clear();
+        }
     }
 }

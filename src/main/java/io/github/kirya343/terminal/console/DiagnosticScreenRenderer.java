@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.jline.terminal.Terminal;
+import org.jline.utils.AttributedString;
+import org.jline.utils.Display;
 import org.jline.utils.WCWidth;
 
 import lombok.RequiredArgsConstructor;
@@ -11,42 +13,56 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class DiagnosticScreenRenderer {
 
-    private static final int MIN_TERMINAL_WIDTH = 10;
-
     private final String applicationName;
+
     private final Terminal terminal;
+    private final Display display;
+
+    public DiagnosticScreenRenderer(
+        String applicationName,
+        Terminal terminal
+    ) {
+        this.terminal = terminal;
+        this.applicationName = applicationName;
+        this.display = new Display(terminal, true);
+        this.display.resize(terminal.getSize());
+    }
 
     public synchronized void render(DiagnosticScreenFrame frame) {
-        int width = terminalWidth();
-        int innerWidth = width - 2;
-
         List<String> lines = new ArrayList<>();
 
-        renderHeader(lines, frame.status(), innerWidth);
+        int width = terminal.getSize().getColumns();
+        int innerWidth = width - 2;
+
+        renderHeader(
+            lines, 
+            frame.status(), 
+            innerWidth
+        );
+
         renderContent(
             lines,
             frame.content(),
             frame.contentHeight(),
             innerWidth
         );
+
         renderFooter(
-            lines, 
-            frame.input(), 
+            lines,
+            frame.input(),
             innerWidth
         );
 
-        var writer = terminal.writer();
+        List<AttributedString> attributedLines = lines.stream()
+            .map(AttributedString::new)
+            .toList();
 
-        writer.print("\033[H");
+        display.resize(terminal.getSize());
+        display.update(attributedLines, -1);
 
-        for (String line : lines) {
-            writer.print("\033[2K");
-            writer.print(line);
-            writer.print("\r\n");
-        }
+        positionCursor(frame);
 
-        writer.print("\033[J");
-        writer.flush();
+        terminal.flush();
     }
 
     private void renderHeader(
@@ -110,10 +126,6 @@ public class DiagnosticScreenRenderer {
         lines.add("└" + "─".repeat(innerWidth) + "┘");
     }
 
-    private int terminalWidth() {
-        return Math.max(MIN_TERMINAL_WIDTH, terminal.getSize().getColumns());
-    }
-
     private String padRight(String value, int width) {
         StringBuilder result = new StringBuilder();
         int currentWidth = 0;
@@ -143,5 +155,24 @@ public class DiagnosticScreenRenderer {
         return value.codePoints()
             .map(codePoint -> Math.max(0, WCWidth.wcwidth(codePoint)))
             .sum();
+    }
+
+    private void positionCursor(DiagnosticScreenFrame frame) {
+        int row = terminal.getSize().getRows() - 2;
+        int width = terminal.getSize().getColumns();
+
+        int cursor = Math.max(
+            0,
+            Math.min(frame.cursorPosition(), frame.input().length())
+        );
+
+        String prefix = frame.input().substring(0, cursor);
+
+        int column = 4 + displayWidth(prefix);
+        column = Math.min(column, width - 1);
+
+        terminal.writer().print(
+            "\033[" + row + ";" + column + "H"
+        );
     }
 }
