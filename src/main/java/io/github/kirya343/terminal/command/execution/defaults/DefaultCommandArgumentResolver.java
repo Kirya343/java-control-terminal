@@ -1,4 +1,4 @@
-package io.github.kirya343.terminal.command.execution;
+package io.github.kirya343.terminal.command.execution.defaults;
 
 import java.util.HashMap;
 import java.util.List;
@@ -6,6 +6,8 @@ import java.util.Map;
 
 import io.github.kirya343.terminal.command.definition.CommandDefinition;
 import io.github.kirya343.terminal.command.definition.CommandParameterDefinition;
+import io.github.kirya343.terminal.command.execution.CommandArgumentParser;
+import io.github.kirya343.terminal.command.execution.CommandArgumentResolver;
 import io.github.kirya343.terminal.command.routing.CommandRoute;
 import lombok.RequiredArgsConstructor;
 

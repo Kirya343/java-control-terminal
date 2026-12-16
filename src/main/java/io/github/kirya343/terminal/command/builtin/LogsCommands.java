@@ -34,8 +34,18 @@ public class LogsCommands {
             aliases = {"f"}, 
             optional = true,
             description = "Follow logs continuously"
-        ) boolean follow
+        ) boolean follow,
+        @CommandParam(
+            value = "limit",
+            aliases = {"l"}, 
+            optional = true,
+            description = "Limits logs visibility"
+        ) Integer limit
     ) {
+
+        if (limit != null) {
+            this.limit = limit;
+        }
 
         if (follow) {
             return new StreamingResult(
@@ -47,7 +57,7 @@ public class LogsCommands {
         try (Stream<String> lines = Files.lines(LOG_FILE)) {
             List<String> result = lines.toList();
 
-            int start = Math.max(0, result.size() - limit);
+            int start = Math.max(0, result.size() - this.limit);
 
             return new TextResult(
                 String.join(

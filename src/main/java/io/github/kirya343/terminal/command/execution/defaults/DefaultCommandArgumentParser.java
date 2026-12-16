@@ -1,10 +1,11 @@
-package io.github.kirya343.terminal.command.execution;
+package io.github.kirya343.terminal.command.execution.defaults;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import io.github.kirya343.terminal.command.definition.CommandParameterDefinition;
+import io.github.kirya343.terminal.command.execution.CommandArgumentParser;
 
 public final class DefaultCommandArgumentParser
     implements CommandArgumentParser {

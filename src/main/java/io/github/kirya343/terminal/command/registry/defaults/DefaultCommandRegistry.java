@@ -1,4 +1,4 @@
-package io.github.kirya343.terminal.command.registry;
+package io.github.kirya343.terminal.command.registry.defaults;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import io.github.kirya343.terminal.command.definition.CommandGroupDefinition;
+import io.github.kirya343.terminal.command.registry.CommandRegistry;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j 

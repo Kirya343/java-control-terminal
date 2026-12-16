@@ -1,5 +1,6 @@
 package io.github.kirya343.terminal.console;
 
+import org.jline.reader.LineReader;
 import org.jline.terminal.Attributes;
 import org.jline.terminal.Terminal;
 import org.jline.utils.InfoCmp;
@@ -19,6 +20,8 @@ public class DiagnosticTerminal {
 
     @Getter
     private final DiagnosticScreen screen;
+
+    private final LineReader lineReader;
 
     @Getter
     private final CommandExecutor commandExecutor;
