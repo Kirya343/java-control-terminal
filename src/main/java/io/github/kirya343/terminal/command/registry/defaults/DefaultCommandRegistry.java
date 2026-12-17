@@ -33,7 +33,7 @@ public final class DefaultCommandRegistry implements CommandRegistry {
 
         groups.put(name, definition);
 
-        log.info("Registered command group:\n{}", formatGroup(definition, ""));
+        log.debug("Registered command group:\n{}", formatGroup(definition, ""));
     }
 
     private String formatGroup(

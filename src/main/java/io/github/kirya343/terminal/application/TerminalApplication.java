@@ -41,7 +41,7 @@ public final class TerminalApplication {
         if (config.getLogFile() != null) {
             try {
                 Files.writeString(config.getLogFile(), "");
-                log.info("Log file cleared: {}", config.getLogFile().toAbsolutePath());
+                log.debug("Log file cleared: {}", config.getLogFile().toAbsolutePath());
             } catch (NoSuchFileException e) {
                 log.warn("Log not found: ", e);
             } catch (IOException e) {

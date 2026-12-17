@@ -16,6 +16,14 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j 
 public final class TerminalRuntime {
 
+    public static TerminalRuntimeBuilder builder(
+        Class<?> applicationClass,
+        String[] args,
+        ApplicationAdapter adapter
+    ) {
+        return new TerminalRuntimeBuilder(applicationClass, args, adapter);
+    }
+
     public static void launch(
             Class<?> applicationClass,
             String applicationName,
