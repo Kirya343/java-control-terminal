@@ -1,4 +1,4 @@
-package io.github.kirya343.terminal.runtime;
+package io.github.kirya343.terminal.application;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.function.Consumer;

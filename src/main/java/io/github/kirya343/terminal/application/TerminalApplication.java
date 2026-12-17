@@ -1,4 +1,4 @@
-package io.github.kirya343.terminal;
+package io.github.kirya343.terminal.application;
 
 import java.io.IOException;
 import java.nio.file.Files;

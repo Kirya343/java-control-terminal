@@ -2,32 +2,19 @@ package io.github.kirya343.terminal.runtime;
 
 import java.util.function.Consumer;
 
-import io.github.kirya343.terminal.TerminalApplication;
+import io.github.kirya343.terminal.application.ApplicationAdapter;
+import io.github.kirya343.terminal.application.ApplicationLauncher;
+import io.github.kirya343.terminal.application.ApplicationLifecycle;
+import io.github.kirya343.terminal.application.TerminalApplication;
 import io.github.kirya343.terminal.command.builtin.HelpCommands;
 import io.github.kirya343.terminal.command.builtin.LogsCommands;
 import io.github.kirya343.terminal.command.registration.CommandInstanceProvider;
 import io.github.kirya343.terminal.command.registration.LocalCommandInstanceProvider;
-import io.github.kirya343.terminal.command.registry.CommandRegistry;
 import io.github.kirya343.terminal.console.DiagnosticTerminal;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j 
 public final class TerminalRuntime {
-
-    public static void launch(
-            Class<?> applicationClass,
-            String applicationName,
-            String[] args,
-            ApplicationAdapter adapter
-    ) {
-        launch(
-            applicationClass,
-            applicationName,
-            args,
-            adapter,
-            TerminalConfig.defaultConfig()
-        );
-    }
 
     public static void launch(
             Class<?> applicationClass,

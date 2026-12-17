@@ -1,4 +1,4 @@
-package io.github.kirya343.terminal.result;
+package io.github.kirya343.terminal.command.result;
 
 import io.github.kirya343.terminal.api.provider.StreamingDataProvider;
 

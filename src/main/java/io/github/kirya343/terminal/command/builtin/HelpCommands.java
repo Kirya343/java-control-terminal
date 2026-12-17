@@ -9,9 +9,9 @@ import io.github.kirya343.terminal.command.definition.CommandDefinition;
 import io.github.kirya343.terminal.command.definition.CommandGroupDefinition;
 import io.github.kirya343.terminal.command.definition.CommandParameterDefinition;
 import io.github.kirya343.terminal.command.registry.CommandRegistry;
+import io.github.kirya343.terminal.command.result.CommandResult;
+import io.github.kirya343.terminal.command.result.TextResult;
 import io.github.kirya343.terminal.formatting.DiagnosticTextBuilder;
-import io.github.kirya343.terminal.result.CommandResult;
-import io.github.kirya343.terminal.result.TextResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 

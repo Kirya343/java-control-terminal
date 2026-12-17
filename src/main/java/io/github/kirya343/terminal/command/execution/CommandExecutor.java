@@ -6,11 +6,11 @@ import java.util.List;
 import java.util.Optional;
 
 import io.github.kirya343.terminal.command.definition.CommandDefinition;
+import io.github.kirya343.terminal.command.result.StreamingResult;
+import io.github.kirya343.terminal.command.result.TextResult;
 import io.github.kirya343.terminal.command.routing.CommandRoute;
 import io.github.kirya343.terminal.command.routing.CommandRouter;
 import io.github.kirya343.terminal.console.DiagnosticScreen;
-import io.github.kirya343.terminal.result.StreamingResult;
-import io.github.kirya343.terminal.result.TextResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 

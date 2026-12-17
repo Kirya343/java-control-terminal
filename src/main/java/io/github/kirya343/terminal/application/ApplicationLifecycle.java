@@ -1,4 +1,4 @@
-package io.github.kirya343.terminal.runtime;
+package io.github.kirya343.terminal.application;
 
 public interface ApplicationLifecycle {
 
