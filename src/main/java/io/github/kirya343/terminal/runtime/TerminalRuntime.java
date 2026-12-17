@@ -7,6 +7,7 @@ import io.github.kirya343.terminal.command.builtin.HelpCommands;
 import io.github.kirya343.terminal.command.builtin.LogsCommands;
 import io.github.kirya343.terminal.command.registration.CommandInstanceProvider;
 import io.github.kirya343.terminal.command.registration.LocalCommandInstanceProvider;
+import io.github.kirya343.terminal.command.registry.CommandRegistry;
 import io.github.kirya343.terminal.console.DiagnosticTerminal;
 import lombok.extern.slf4j.Slf4j;
 
@@ -36,24 +37,10 @@ public final class TerminalRuntime {
             TerminalConfig config
     ) {
         try {
-
             TerminalInstance terminalInstance = TerminalApplication.create(applicationName, config);
 
-            HelpCommands helpCommands = new HelpCommands(terminalInstance.registry());
-
-            LocalCommandInstanceProvider instanceProvider = new LocalCommandInstanceProvider();
-
-            instanceProvider.register(HelpCommands.class, helpCommands);
-            instanceProvider.register(LogsCommands.class, new LogsCommands());
-
-            instanceProvider.getInstances().stream()
-                .map(terminalInstance.scanner()::scan)
-                .forEach(terminalInstance.registry()::register);
-
-            Consumer<CommandInstanceProvider> applicationInstanceProvider =
-                provider -> provider.getInstances().stream()
-                    .map(terminalInstance.scanner()::scan)
-                    .forEach(terminalInstance.registry()::register);
+            Consumer<CommandInstanceProvider> applicationInstanceProvider = 
+                    registerLocalCommands(terminalInstance);
 
             DiagnosticTerminal terminal = terminalInstance.terminal();
 
@@ -105,5 +92,25 @@ public final class TerminalRuntime {
                 e
             );
         }
+    }
+
+    private static Consumer<CommandInstanceProvider> registerLocalCommands(TerminalInstance terminalInstance) {
+        HelpCommands helpCommands = new HelpCommands(terminalInstance.registry());
+
+        LocalCommandInstanceProvider instanceProvider = new LocalCommandInstanceProvider(
+            helpCommands,
+            new LogsCommands()
+        );
+
+        instanceProvider.getInstances().stream()
+            .map(terminalInstance.scanner()::scan)
+            .forEach(terminalInstance.registry()::register);
+
+        Consumer<CommandInstanceProvider> applicationInstanceProvider =
+                provider -> provider.getInstances().stream()
+                    .map(terminalInstance.scanner()::scan)
+                    .forEach(terminalInstance.registry()::register);
+
+        return applicationInstanceProvider;
     }
 }

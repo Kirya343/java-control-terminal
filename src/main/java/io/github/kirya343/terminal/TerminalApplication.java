@@ -91,16 +91,9 @@ public final class TerminalApplication {
         DiagnosticTerminal diagnosticTerminal = new DiagnosticTerminal(
             terminal,
             screen,
-            commandExecutor
+            commandExecutor,
+            config
         );
-
-        config.getStartupTasks().forEach(task -> {
-            try {
-                task.accept(diagnosticTerminal);
-            } catch (Exception e) {
-                log.error("Terminal startup task failed", e);
-            }
-        });
 
         return new TerminalInstance(
             diagnosticTerminal,

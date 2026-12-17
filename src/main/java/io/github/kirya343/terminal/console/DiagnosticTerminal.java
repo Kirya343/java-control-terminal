@@ -13,11 +13,14 @@ import org.jline.terminal.Terminal;
 import org.jline.utils.InfoCmp;
 
 import io.github.kirya343.terminal.command.execution.CommandExecutor;
+import io.github.kirya343.terminal.runtime.TerminalConfig;
 import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
 
 import static org.jline.keymap.KeyMap.ctrl;
 import static org.jline.keymap.KeyMap.key;
 
+@Slf4j
 public class DiagnosticTerminal {
 
     private static final String INSERT = "INSERT";
@@ -38,6 +41,7 @@ public class DiagnosticTerminal {
     private final BindingReader bindingReader;
     private final Buffer inputBuffer;
     private final KeyMap<String> keyMap;
+    private final TerminalConfig config;
 
     @Getter
     private final DiagnosticScreen screen;
@@ -53,7 +57,8 @@ public class DiagnosticTerminal {
     public DiagnosticTerminal(
         Terminal terminal,
         DiagnosticScreen screen,
-        CommandExecutor commandExecutor
+        CommandExecutor commandExecutor,
+        TerminalConfig config
     ) {
         this.terminal = terminal;
         this.screen = screen;
@@ -62,10 +67,7 @@ public class DiagnosticTerminal {
         this.bindingReader = new BindingReader(terminal.reader());
         this.inputBuffer = new BufferImpl();
         this.keyMap = createKeyMap();
-
-        System.out.println("TERM: " + System.getenv("TERM"));
-        System.out.println("PageUp: " + terminal.getStringCapability(InfoCmp.Capability.key_ppage));
-        System.out.println("PageDown: " + terminal.getStringCapability(InfoCmp.Capability.key_npage));
+        this.config = config;
     }
 
     public void start() throws IOException {
@@ -78,6 +80,10 @@ public class DiagnosticTerminal {
             running = true;
 
             screen.setInput("");
+
+            for (String command : config.getStartupCommands()) {
+                commandExecutor.execute(command);
+            }
 
             while (running) {
                 String binding = bindingReader.readBinding(keyMap);

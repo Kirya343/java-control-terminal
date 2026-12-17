@@ -13,8 +13,8 @@ public class LocalCommandInstanceProvider
 
     private final Map<Class<?>, Object> instances = new HashMap<>();
 
-    public <T> void register(Class<T> commandClass, T instance) {
-        instances.put(commandClass, commandClass.cast(instance));
+    public <T> void register(T instance) {
+        instances.put(instance.getClass(), instance);
     }
 
     @Override
@@ -33,5 +33,11 @@ public class LocalCommandInstanceProvider
     @Override
     public Collection<Object> getInstances() {
         return List.copyOf(instances.values());
+    }
+
+    public LocalCommandInstanceProvider(Object... instances) {
+        for (Object commandClass : instances) {
+            register(commandClass);
+        }
     }
 }

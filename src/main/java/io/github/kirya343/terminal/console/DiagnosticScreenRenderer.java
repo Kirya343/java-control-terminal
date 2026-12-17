@@ -158,7 +158,7 @@ public class DiagnosticScreenRenderer {
     }
 
     private void positionCursor(DiagnosticScreenFrame frame) {
-        int row = terminal.getSize().getRows() - 2;
+        int row = terminal.getSize().getRows() - 1;
         int width = terminal.getSize().getColumns();
 
         int cursor = Math.max(
